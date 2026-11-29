@@ -26,7 +26,8 @@ public class AuthDTOs {
         boolean trocarSenhaPrimeiroAcesso,
         boolean testeAtivo,
         Long diasRestantesTeste,
-        boolean suporteAtivo
+        boolean suporteAtivo,
+        String[] modulosLiberados
     ) {}
 
     public record TrocaSenhaRequest(

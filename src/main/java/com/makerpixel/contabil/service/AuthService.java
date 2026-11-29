@@ -98,6 +98,31 @@ public class AuthService {
             escritorio != null ? escritorio.getId() : null
         );
 
+        return construirResposta(usuario, token);
+    }
+
+    @Transactional(readOnly = true)
+    public LoginResponse construirResposta(Usuario usuario, String token) {
+        Escritorio escritorio = usuario.getEscritorio();
+        Long diasRestantes = null;
+        boolean testeAtivo = false;
+        boolean suporteAtivo = false;
+        String nomeEscritorio = "MakerPixel Gestão";
+
+        if (escritorio != null) {
+            nomeEscritorio = escritorio.getRazaoSocial();
+
+            if (escritorio.getSituacao() == SituacaoEscritorio.TESTE && !escritorio.isTesteExpirado()) {
+                testeAtivo = true;
+                if (escritorio.getTesteExpiraEm() != null) {
+                    long diff = Duration.between(OffsetDateTime.now(), escritorio.getTesteExpiraEm()).toDays();
+                    diasRestantes = Math.max(0, diff + 1);
+                }
+            }
+
+            suporteAtivo = escritorio.isSuporteAtivo();
+        }
+
         return new LoginResponse(
             token,
             usuario.getId(),
@@ -109,7 +134,8 @@ public class AuthService {
             Boolean.TRUE.equals(usuario.getTrocarSenhaPrimeiroAcesso()),
             testeAtivo,
             diasRestantes,
-            suporteAtivo
+            suporteAtivo,
+            usuario.getModulosLiberados()
         );
     }
 
