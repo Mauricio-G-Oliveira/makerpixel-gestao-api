@@ -95,7 +95,7 @@ public class AuditoriaContinuaWorkerService {
             return new ResultadoCicloAuditoria(0, 0, 0, 0, 0, 0);
         }
 
-        String versaoCalculadora = versaoRtc.versaoMotor();
+        String versaoCalculadora = versaoRtc.versaoDb() != null ? versaoRtc.versaoDb() : versaoRtc.versaoMotor();
 
         // 3. Trava lote com SELECT ... FOR UPDATE SKIP LOCKED e marca status = 'PROCESSANDO'
         List<AuditoriaPendente> pendentes = travarLoteParaProcessamento(escritorioIdFiltro, agora, tamanhoLote);

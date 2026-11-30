@@ -115,8 +115,17 @@ public class ReformaAuditorService {
         lote.setEmpresaId(empresaId);
         lote.setCompetencia(competencia != null ? competencia : OffsetDateTime.now().toString().substring(0, 7));
         lote.setOrigem(origem);
-        lote.setTotalNotas(notas.size());
+        VersaoCalculadoraDto versaoRtc = null;
+        try {
+            versaoRtc = calculadoraRtcClient.obterVersao();
+        } catch (Exception e) {
+            log.debug("Consulta de versão da calculadora RTC falhou: {}", e.getMessage());
+        }
+        String versaoDb = (versaoRtc != null && versaoRtc.getVersaoDb() != null)
+                ? versaoRtc.getVersaoDb()
+                : (versaoRtc != null && versaoRtc.getVersaoMotor() != null ? versaoRtc.getVersaoMotor() : "2026.01");
 
+        lote.setVersaoCalculadora(versaoDb);
         lote = loteRepository.save(lote);
 
         int totalItens = 0;
@@ -190,6 +199,7 @@ public class ReformaAuditorService {
                 ri.setCbsDestacado(item.valorCbsInformado());
                 ri.setIbsUfDestacado(item.valorIbsUfInformado());
                 ri.setIbsMunDestacado(item.valorIbsMunInformado());
+                ri.setVersaoCalculadora(versaoDb);
 
                 CalculoItemRtcResponse calc = mapaCalculados.get(item.numeroItem());
 

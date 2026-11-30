@@ -1,29 +1,42 @@
 package com.makerpixel.contabil.reforma.dto;
 
 public class VersaoCalculadoraDto {
-    private String versaoMotor;
-    private String versaoRegras;
-    private String statusServico; // ONLINE | MOCK_OFFLINE | INDISPONIVEL
+    private String versaoApp;
+    private String versaoDb;
+    private String dataVersaoDb;
+    private String descricaoVersaoDb;
+    private String statusServico; // ONLINE | OFFLINE | LOCAL_NAO_OFICIAL
     private String urlServico;
-    private String dataAtualizacaoRegras;
-    private String observacao;
 
     public VersaoCalculadoraDto() {}
 
-    public VersaoCalculadoraDto(String versaoMotor, String versaoRegras, String statusServico, String urlServico, String dataAtualizacaoRegras, String observacao) {
-        this.versaoMotor = versaoMotor;
-        this.versaoRegras = versaoRegras;
+    public VersaoCalculadoraDto(String versaoApp, String versaoDb, String statusServico, String urlServico, String dataVersaoDb, String descricaoVersaoDb) {
+        this.versaoApp = versaoApp;
+        this.versaoDb = versaoDb;
         this.statusServico = statusServico;
         this.urlServico = urlServico;
-        this.dataAtualizacaoRegras = dataAtualizacaoRegras;
-        this.observacao = observacao;
+        this.dataVersaoDb = dataVersaoDb;
+        this.descricaoVersaoDb = descricaoVersaoDb;
     }
 
-    public String getVersaoMotor() { return versaoMotor; }
-    public void setVersaoMotor(String versaoMotor) { this.versaoMotor = versaoMotor; }
+    public String getVersaoApp() { return versaoApp; }
+    public void setVersaoApp(String versaoApp) { this.versaoApp = versaoApp; }
 
-    public String getVersaoRegras() { return versaoRegras; }
-    public void setVersaoRegras(String versaoRegras) { this.versaoRegras = versaoRegras; }
+    public String getVersaoDb() { return versaoDb; }
+    public void setVersaoDb(String versaoDb) { this.versaoDb = versaoDb; }
+
+    public String getDataVersaoDb() { return dataVersaoDb; }
+    public void setDataVersaoDb(String dataVersaoDb) { this.dataVersaoDb = dataVersaoDb; }
+
+    public String getDescricaoVersaoDb() { return descricaoVersaoDb; }
+    public void setDescricaoVersaoDb(String descricaoVersaoDb) { this.descricaoVersaoDb = descricaoVersaoDb; }
+
+    // Compatibilidade com código prévio
+    public String getVersaoMotor() { return versaoApp; }
+    public void setVersaoMotor(String versaoMotor) { this.versaoApp = versaoMotor; }
+
+    public String getVersaoRegras() { return versaoDb; }
+    public void setVersaoRegras(String versaoRegras) { this.versaoDb = versaoRegras; }
 
     public String getStatusServico() { return statusServico; }
     public void setStatusServico(String statusServico) { this.statusServico = statusServico; }
@@ -31,9 +44,16 @@ public class VersaoCalculadoraDto {
     public String getUrlServico() { return urlServico; }
     public void setUrlServico(String urlServico) { this.urlServico = urlServico; }
 
-    public String getDataAtualizacaoRegras() { return dataAtualizacaoRegras; }
-    public void setDataAtualizacaoRegras(String dataAtualizacaoRegras) { this.dataAtualizacaoRegras = dataAtualizacaoRegras; }
+    public String getDataAtualizacaoRegras() { return dataVersaoDb; }
+    public void setDataAtualizacaoRegras(String dataAtualizacaoRegras) { this.dataVersaoDb = dataAtualizacaoRegras; }
 
-    public String getObservacao() { return observacao; }
-    public void setObservacao(String observacao) { this.observacao = observacao; }
+    public String getObservacao() { return descricaoVersaoDb; }
+    public void setObservacao(String observacao) { this.descricaoVersaoDb = observacao; }
+
+    // Métodos estilo record para testes e services
+    public String versaoMotor() { return versaoApp; }
+    public String versaoRegras() { return versaoDb; }
+    public String versaoDb() { return versaoDb; }
+    public String versaoApp() { return versaoApp; }
+    public String status() { return statusServico; }
 }

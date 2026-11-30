@@ -43,7 +43,7 @@ makerpixel:
 
 rtc:
   calculadora:
-    url: ${RTC_CALCULADORA_URL:http://localhost:8088}
+    url: ${RTC_CALCULADORA_URL:https://piloto-cbs.tributos.gov.br/servico/calculadora-consumo/api}
   fallback-local: ${RTC_FALLBACK_LOCAL:true}
 
 sieg:

@@ -31,16 +31,18 @@ public class CalculadoraRtcClient {
     private final Map<String, List<CstIbsCbsDto>> cacheCst = new ConcurrentHashMap<>();
     private final Map<String, List<ClassificacaoTribDto>> cacheClassificacoes = new ConcurrentHashMap<>();
 
+    public static final String URL_PADRAO_RECEITA = "https://piloto-cbs.tributos.gov.br/servico/calculadora-consumo/api";
+
     public CalculadoraRtcClient(
-            @Value("${rtc.calculadora.url:http://localhost:8088}") String baseUrl,
+            @Value("${rtc.calculadora.url:" + URL_PADRAO_RECEITA + "}") String baseUrl,
             @Value("${rtc.fallback-local:true}") boolean fallbackLocal
     ) {
-        this.baseUrl = baseUrl.replaceAll("/+$", "");
+        this.baseUrl = (baseUrl != null && !baseUrl.isBlank() ? baseUrl : URL_PADRAO_RECEITA).replaceAll("/+$", "");
         this.fallbackLocal = fallbackLocal;
         
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout((int) Duration.ofSeconds(3).toMillis());
-        factory.setReadTimeout((int) Duration.ofSeconds(5).toMillis());
+        factory.setConnectTimeout((int) Duration.ofSeconds(5).toMillis());
+        factory.setReadTimeout((int) Duration.ofSeconds(10).toMillis());
 
         this.restClient = RestClient.builder()
                 .baseUrl(this.baseUrl)
@@ -48,25 +50,54 @@ public class CalculadoraRtcClient {
                 .build();
     }
 
+    public CalculadoraRtcClient(String baseUrl) {
+        this(baseUrl, true);
+    }
+
     /**
-     * Calcula tributos de operação em lote com observabilidade item a item.
+     * Calcula tributos de operação em lote na Calculadora RTC da Receita Federal.
+     * Endpoint oficial: POST {base}/calculadora/regime-geral
+     * A resposta vem em objetos[] com tribCalc.IBSCBS.gIBSCBS.
      */
     public CalculoRtcResponse calcularComObservabilidade(OperacaoRtcRequest operacao) {
-        try {
-            CalculoRtcResponse response = restClient.post()
-                    .uri("/calculadora/observabilidade/regime-geral")
-                    .body(operacao)
-                    .retrieve()
-                    .body(CalculoRtcResponse.class);
+        if (operacao == null || operacao.getItens() == null || operacao.getItens().isEmpty()) {
+            return new CalculoRtcResponse();
+        }
 
-            if (response != null && response.getItens() != null && !response.getItens().isEmpty()) {
-                return response;
+        // Validação regulamentar de ano de emissão / fato gerador
+        String dhFatoGerador = operacao.getDataEmissao() != null && !operacao.getDataEmissao().isBlank()
+                ? operacao.getDataEmissao()
+                : java.time.OffsetDateTime.now().toString();
+
+        int anoFatoGerador = extrairAnoFatoGerador(dhFatoGerador);
+        if (anoFatoGerador >= 2027) {
+            throw new IllegalArgumentException(
+                    "A partir de 2027 a Receita Federal exige o envio de alíquotas nominais personalizadas de IBS e CBS por ente federativo. Operação não suportada nesta versão."
+            );
+        }
+
+        try {
+            Map<String, Object> input = montarInputReceita(operacao, dhFatoGerador);
+
+            com.fasterxml.jackson.databind.JsonNode root = restClient.post()
+                    .uri("/calculadora/regime-geral")
+                    .body(input)
+                    .retrieve()
+                    .body(com.fasterxml.jackson.databind.JsonNode.class);
+
+            if (root != null) {
+                CalculoRtcResponse response = mapearRespostaReceita(root, operacao);
+                if (response != null && response.getItens() != null && !response.getItens().isEmpty()) {
+                    return response;
+                }
             }
+        } catch (IllegalArgumentException e) {
+            throw e;
         } catch (Exception e) {
-            log.warn("Calculadora RTC remota ({}) indisponível: {}", baseUrl, e.getMessage());
+            log.warn("Calculadora RTC da Receita Federal ({}) indisponível: {}", baseUrl, e.getMessage());
             if (!fallbackLocal) {
                 throw new CalculadoraRtcIndisponivelException(
-                        "Calculadora RTC remota (" + baseUrl + ") indisponível e rtc.fallback-local=false: " + e.getMessage(), e);
+                        "Calculadora RTC da Receita Federal (" + baseUrl + ") indisponível e rtc.fallback-local=false: " + e.getMessage(), e);
             }
             log.warn("rtc.fallback-local=true: Executando motor local de cálculo LC 214/2025 para desenvolvimento.");
         }
@@ -75,30 +106,215 @@ public class CalculadoraRtcClient {
         return calcularLocalOffline(operacao);
     }
 
+    private int extrairAnoFatoGerador(String dhFatoGerador) {
+        try {
+            if (dhFatoGerador != null && dhFatoGerador.length() >= 4) {
+                return Integer.parseInt(dhFatoGerador.substring(0, 4));
+            }
+        } catch (Exception ignored) {}
+        return java.time.LocalDate.now().getYear();
+    }
+
+    private Map<String, Object> montarInputReceita(OperacaoRtcRequest operacao, String dhFatoGerador) {
+        Map<String, Object> input = new LinkedHashMap<>();
+        input.put("id", operacao.getIdOperacao() != null ? operacao.getIdOperacao() : UUID.randomUUID().toString());
+        input.put("versao", "1.0");
+        input.put("dhFatoGerador", dhFatoGerador);
+
+        String uf = "SC";
+        String mun = "4218707";
+        if (operacao.getItens() != null && !operacao.getItens().isEmpty()) {
+            OperacaoItemRtcRequest primeiro = operacao.getItens().get(0);
+            if (primeiro.getUfDestino() != null && !primeiro.getUfDestino().isBlank()) uf = primeiro.getUfDestino();
+            else if (primeiro.getUfOrigem() != null && !primeiro.getUfOrigem().isBlank()) uf = primeiro.getUfOrigem();
+
+            if (primeiro.getMunicipioDestino() != null && !primeiro.getMunicipioDestino().isBlank()) mun = primeiro.getMunicipioDestino();
+            else if (primeiro.getMunicipioOrigem() != null && !primeiro.getMunicipioOrigem().isBlank()) mun = primeiro.getMunicipioOrigem();
+        }
+        input.put("uf", uf);
+        input.put("municipio", mun);
+
+        List<Map<String, Object>> itensInput = new ArrayList<>();
+        for (OperacaoItemRtcRequest it : operacao.getItens()) {
+            Map<String, Object> itMap = new LinkedHashMap<>();
+            itMap.put("numero", it.getNumeroItem() != null ? it.getNumeroItem() : (itensInput.size() + 1));
+            itMap.put("ncm", it.getNcm() != null ? it.getNcm() : "");
+            itMap.put("cst", it.getCst() != null ? it.getCst() : "01");
+            itMap.put("cClassTrib", it.getcClassTrib() != null ? it.getcClassTrib() : "000001");
+            itMap.put("baseCalculo", it.getBaseCalculo() != null ? it.getBaseCalculo() : (it.getValorTotal() != null ? it.getValorTotal() : BigDecimal.ZERO));
+            itMap.put("quantidade", it.getQuantidade() != null ? it.getQuantidade() : BigDecimal.ONE);
+            itMap.put("unidade", "UN");
+            itensInput.add(itMap);
+        }
+        input.put("itens", itensInput);
+        return input;
+    }
+
+    private CalculoRtcResponse mapearRespostaReceita(com.fasterxml.jackson.databind.JsonNode root, OperacaoRtcRequest operacaoOriginal) {
+        CalculoRtcResponse response = new CalculoRtcResponse();
+        response.setIdOperacao(operacaoOriginal.getIdOperacao());
+        response.setStatusGeral("ONLINE_RFB");
+
+        List<CalculoItemRtcResponse> itens = new ArrayList<>();
+        com.fasterxml.jackson.databind.JsonNode objetosNode = encontrarNoCaseInsensitive(root, "objetos");
+        if (objetosNode == null || !objetosNode.isArray()) {
+            // Suporte para retorno no formato itens (mocks ou versões anteriores)
+            objetosNode = encontrarNoCaseInsensitive(root, "itens");
+        }
+
+        if (objetosNode != null && objetosNode.isArray()) {
+            for (com.fasterxml.jackson.databind.JsonNode objNode : objetosNode) {
+                CalculoItemRtcResponse item = new CalculoItemRtcResponse();
+                
+                int nObj = extrairInt(objNode, "nObj", extrairInt(objNode, "numeroItem", extrairInt(objNode, "numero", itens.size() + 1)));
+                item.setNumeroItem(nObj);
+
+                com.fasterxml.jackson.databind.JsonNode tribCalc = encontrarNoCaseInsensitive(objNode, "tribCalc");
+                com.fasterxml.jackson.databind.JsonNode ibsCbs = tribCalc != null ? encontrarNoCaseInsensitive(tribCalc, "IBSCBS") : null;
+                com.fasterxml.jackson.databind.JsonNode gIbsCbs = ibsCbs != null ? encontrarNoCaseInsensitive(ibsCbs, "gIBSCBS") : null;
+
+                if (gIbsCbs != null) {
+                    item.setStatus("CALCULADO");
+                    item.setBaseCalculo(extrairBigDecimal(gIbsCbs, "vBC", BigDecimal.ZERO));
+
+                    com.fasterxml.jackson.databind.JsonNode gCbs = encontrarNoCaseInsensitive(gIbsCbs, "gCBS");
+                    if (gCbs != null) {
+                        item.setValorCbs(extrairBigDecimal(gCbs, "vCBS", extrairBigDecimal(gCbs, "vTrib", BigDecimal.ZERO)));
+                        item.setAliqCbs(extrairBigDecimal(gCbs, "pCBS", extrairBigDecimal(gCbs, "pAliq", BigDecimal.ZERO)));
+                    } else {
+                        item.setValorCbs(BigDecimal.ZERO);
+                        item.setAliqCbs(BigDecimal.ZERO);
+                    }
+
+                    com.fasterxml.jackson.databind.JsonNode gIbsUf = encontrarNoCaseInsensitive(gIbsCbs, "gIBSUF");
+                    if (gIbsUf != null) {
+                        item.setValorIbsUf(extrairBigDecimal(gIbsUf, "vIBS", extrairBigDecimal(gIbsUf, "vIBSUF", extrairBigDecimal(gIbsUf, "vTrib", BigDecimal.ZERO))));
+                        item.setAliqIbsUf(extrairBigDecimal(gIbsUf, "pIBS", extrairBigDecimal(gIbsUf, "pIBSUF", extrairBigDecimal(gIbsUf, "pAliq", BigDecimal.ZERO))));
+                    } else {
+                        item.setValorIbsUf(BigDecimal.ZERO);
+                        item.setAliqIbsUf(BigDecimal.ZERO);
+                    }
+
+                    com.fasterxml.jackson.databind.JsonNode gIbsMun = encontrarNoCaseInsensitive(gIbsCbs, "gIBSMun");
+                    if (gIbsMun != null) {
+                        item.setValorIbsMun(extrairBigDecimal(gIbsMun, "vIBS", extrairBigDecimal(gIbsMun, "vIBSMun", extrairBigDecimal(gIbsMun, "vTrib", BigDecimal.ZERO))));
+                        item.setAliqIbsMun(extrairBigDecimal(gIbsMun, "pIBS", extrairBigDecimal(gIbsMun, "pIBSMun", extrairBigDecimal(gIbsMun, "pAliq", BigDecimal.ZERO))));
+                    } else {
+                        item.setValorIbsMun(BigDecimal.ZERO);
+                        item.setAliqIbsMun(BigDecimal.ZERO);
+                    }
+
+                    BigDecimal ibsTotal = item.getValorIbsUf().add(item.getValorIbsMun());
+                    item.setValorIbsTotal(ibsTotal);
+                    item.setAliqEfetivaTotal(item.getAliqCbs().add(item.getAliqIbsUf()).add(item.getAliqIbsMun()));
+
+                    com.fasterxml.jackson.databind.JsonNode memNode = encontrarNoCaseInsensitive(gIbsCbs, "memoriaCalculo");
+                    if (memNode != null) {
+                        item.setMemoriaCalculo(memNode.isTextual() ? memNode.asText() : memNode.toString());
+                    }
+
+                    item.setCstCalculado(extrairTexto(gIbsCbs, "cst", "01"));
+                    item.setPercentualReducao(extrairBigDecimal(gIbsCbs, "pRedAliq", BigDecimal.ZERO));
+                    item.setFundamentacaoLegal(extrairTexto(gIbsCbs, "fundamentacaoLegal", "LC 214/2025"));
+                } else {
+                    // Verificação de erros / inconsistências no item
+                    com.fasterxml.jackson.databind.JsonNode erroNode = encontrarNoCaseInsensitive(objNode, "erros");
+                    if (erroNode == null) erroNode = encontrarNoCaseInsensitive(objNode, "mensagens");
+                    
+                    item.setStatus("INCONSISTENCIA_ENTRADA");
+                    item.setMensagemInconsistencia(erroNode != null ? erroNode.toString() : "Retorno sem grupo de tributação tribCalc.IBSCBS");
+                }
+
+                itens.add(item);
+            }
+        }
+
+        response.setItens(itens);
+        return response;
+    }
+
+    private com.fasterxml.jackson.databind.JsonNode encontrarNoCaseInsensitive(com.fasterxml.jackson.databind.JsonNode parent, String campoDesejado) {
+        if (parent == null || !parent.isObject()) return null;
+        if (parent.has(campoDesejado)) return parent.get(campoDesejado);
+        var it = parent.fieldNames();
+        while (it.hasNext()) {
+            String nome = it.next();
+            if (nome.equalsIgnoreCase(campoDesejado)) {
+                return parent.get(nome);
+            }
+        }
+        return null;
+    }
+
+    private int extrairInt(com.fasterxml.jackson.databind.JsonNode node, String campo, int padrao) {
+        com.fasterxml.jackson.databind.JsonNode n = encontrarNoCaseInsensitive(node, campo);
+        return (n != null && n.isNumber()) ? n.asInt() : padrao;
+    }
+
+    private BigDecimal extrairBigDecimal(com.fasterxml.jackson.databind.JsonNode node, String campo, BigDecimal padrao) {
+        com.fasterxml.jackson.databind.JsonNode n = encontrarNoCaseInsensitive(node, campo);
+        if (n != null) {
+            if (n.isNumber()) return new BigDecimal(n.asText());
+            if (n.isTextual()) {
+                try { return new BigDecimal(n.asText().trim()); } catch (Exception ignored) {}
+            }
+        }
+        return padrao;
+    }
+
+    private String extrairTexto(com.fasterxml.jackson.databind.JsonNode node, String campo, String padrao) {
+        com.fasterxml.jackson.databind.JsonNode n = encontrarNoCaseInsensitive(node, campo);
+        return (n != null && n.isTextual()) ? n.asText() : padrao;
+    }
+
     /**
-     * Obtém informações da versão ativa do motor e das regras tributárias.
+     * Obtém informações da versão ativa do motor e das regras tributárias na Receita Federal.
+     * Endpoint oficial: GET {base}/calculadora/dados-abertos/versao
+     * Retorna versaoApp, versaoDb, dataVersaoDb, descricaoVersaoDb.
+     * Sem valores inventados: sem resposta válida, status = OFFLINE, sem versão.
      */
     public VersaoCalculadoraDto obterVersao() {
         try {
             Map<?, ?> info = restClient.get()
-                    .uri("/versao")
+                    .uri("/calculadora/dados-abertos/versao")
                     .retrieve()
                     .body(Map.class);
 
-            if (info != null) {
-                String versaoMotor = String.valueOf(info.getOrDefault("versao", "v1.2.0-rfb"));
-                String versaoRegras = String.valueOf(info.getOrDefault("regras", "LC-214-2025"));
-                return new VersaoCalculadoraDto(versaoMotor, versaoRegras, "ONLINE", baseUrl, "2026-02-15", "Serviço oficial RTC conectado");
+            if (info != null && (!info.isEmpty())) {
+                String versaoApp = extrairStringMap(info, "versaoApp");
+                String versaoDb = extrairStringMap(info, "versaoDb");
+                String dataVersaoDb = extrairStringMap(info, "dataVersaoDb");
+                String descricaoVersaoDb = extrairStringMap(info, "descricaoVersaoDb");
+
+                if (versaoApp != null || versaoDb != null) {
+                    return new VersaoCalculadoraDto(
+                            versaoApp,
+                            versaoDb,
+                            "ONLINE",
+                            baseUrl,
+                            dataVersaoDb,
+                            descricaoVersaoDb != null ? descricaoVersaoDb : "Calculadora RTC da Receita Federal conectada"
+                    );
+                }
             }
         } catch (Exception e) {
-            log.debug("Consulta /versao na calculadora remota falhou: {}", e.getMessage());
+            log.debug("Consulta /calculadora/dados-abertos/versao na calculadora remota falhou: {}", e.getMessage());
         }
 
         if (!fallbackLocal) {
-            return new VersaoCalculadoraDto(null, null, "OFFLINE", baseUrl, null, "Calculadora RTC oficial indisponível");
+            return new VersaoCalculadoraDto(null, null, "OFFLINE", baseUrl, null, "Calculadora RTC da Receita Federal indisponível");
         }
 
-        return new VersaoCalculadoraDto("LOCAL-NAO-OFICIAL", "LC 214/2025 (Local)", "LOCAL_NAO_OFICIAL", baseUrl, "2026-01-01", "Motor offline embutido para ambiente de desenvolvimento");
+        return new VersaoCalculadoraDto("LOCAL-DEV", "LOCAL-LC214", "LOCAL_NAO_OFICIAL", baseUrl, null, "Motor offline embutido para ambiente de desenvolvimento");
+    }
+
+    private String extrairStringMap(Map<?, ?> map, String chave) {
+        for (Map.Entry<?, ?> e : map.entrySet()) {
+            if (String.valueOf(e.getKey()).equalsIgnoreCase(chave) && e.getValue() != null) {
+                return String.valueOf(e.getValue());
+            }
+        }
+        return null;
     }
 
     /**
