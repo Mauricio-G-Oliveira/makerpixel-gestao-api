@@ -4,6 +4,29 @@ Todas as modificações e melhorias relevantes da API são registradas neste doc
 
 ---
 
+## [4.1.2] - 2026-11-30
+
+### 🚀 Central Contábil API v4.1.2: Ajustes Finais Pré-Deploy, Calculadora RTC e Login Real
+
+#### Fase 1 — Autenticação Real e Endpoint de Validação
+- **Endpoint `GET /api/auth/me`:** Implementação do endpoint de checagem de sessão ativa no `AuthController` e `AuthService`, retornando o perfil e os módulos liberados do usuário autenticado via JWT.
+- **Campo `modulosLiberados`:** Adição do array de módulos liberados no record `LoginResponse` para consumo pelo frontend.
+
+#### Fase 2 — Calculadora RTC da Receita Federal & Mapeamento de Objetos
+- **Endpoint Oficial de Cálculo:** Atualização da URL de cálculo para `POST /calculadora/regime-geral` com base padrão `https://piloto-cbs.tributos.gov.br/servico/calculadora-consumo/api`.
+- **Endpoint de Metadados de Versão:** Integração com `GET /calculadora/dados-abertos/versao` (`versaoApp`, `versaoDb`, `dataVersaoDb`, `descricaoVersaoDb`), eliminando valores inventados ou estáticos. Retorno `OFFLINE` quando inacessível sem fallback local.
+- **Mapeamento Tolerante em `objetos[]`:** Mapeamento da estrutura de retorno oficial por item (`nObj`, `tribCalc.IBSCBS.gIBSCBS` com `vBC`, `gCBS`, `gIBSUF`, `gIBSMun`, `memoriaCalculo`) com resolução case-insensitive de chaves.
+- **Validação de Vigência Temporal:** Rejeição explícita com mensagem clara para operações a partir de 2027 (ano que exige alíquotas nominais da Receita Federal).
+- **Rastreabilidade da Versão Regulatória:** Gravação de `versaoDb` em `reforma_lote`, `reforma_item` e `auditoria_pendente` para histórico das regras fiscais aplicadas.
+- **Testes Unitários com MockRestServiceServer:** Suíte cobrindo leitura de versão, resposta `objetos`, recusa de 2027 e fail-closed em indisponibilidade.
+
+#### Fase 4 — Documentação e Badges
+- **Status da Integração SIEG:** Atualizado para "Em preparação" no README da API.
+- **Links Relativos:** Remoção de links absolutos locais nas documentações.
+- **Versão do Projeto:** Atualização da versão no `pom.xml` para `4.1.2`.
+
+---
+
 ## [4.1.1] - 2026-11-26
 
 ### 🛡️ Central Contábil API v4.1.1: Correções Pré-Deploy, Resiliência RTC e Segurança

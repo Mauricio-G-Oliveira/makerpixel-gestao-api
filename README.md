@@ -1,4 +1,4 @@
-# Central Contábil API v4.1.0 — MakerPixel
+# Central Contábil API v4.1.2 — MakerPixel
 
 Backend RESTful corporativo desenvolvido em **Java 21** e **Spring Boot 3.3.4** para escritórios de contabilidade, fornecendo autenticação JWT, gestão multi-tenant com PostgreSQL Row Level Security (RLS), buscador de DF-e na SEF/SC (**NotaSync**), integração **SIEG** (NF-e 55 e CT-e 57), cofre seguro AES-256-GCM, **Auditoria Contínua** da Reforma Tributária (IBS/CBS - LC 214/2025), gestão diária de rotinas (**Em Dia**) e conformidade com a LGPD.
 
@@ -7,8 +7,8 @@ Backend RESTful corporativo desenvolvido em **Java 21** e **Spring Boot 3.3.4** 
 ## 🌐 Links Oficiais
 - **Site Institucional & Apresentação:** [makerpixeltech.com.br](https://makerpixeltech.com.br)
 - **Aplicação Web (SPA):** [app.makerpixeltech.com.br](https://app.makerpixeltech.com.br)
-- **Documentação de Deploy:** [docs/deploy-guia.md](file:///Users/mauricio/Desktop/gestao%20financeira/makerpixel-gestao-api/docs/deploy-guia.md)
-- **Roteiro do Piloto:** [docs/roteiro-piloto.md](file:///Users/mauricio/Desktop/gestao%20financeira/makerpixel-gestao-api/docs/roteiro-piloto.md)
+- **Documentação de Deploy:** [docs/deploy-guia.md](docs/deploy-guia.md)
+- **Roteiro do Piloto:** [docs/roteiro-piloto.md](docs/roteiro-piloto.md)
 
 ---
 
@@ -18,10 +18,10 @@ Backend RESTful corporativo desenvolvido em **Java 21** e **Spring Boot 3.3.4** 
 | :--- | :---: | :--- |
 | **Auditoria Contínua IBS/CBS** | **Produção** | As notas entram automaticamente por múltiplas fontes, enfileiram em segundo plano e são auditadas de forma autônoma e idempotente pela Calculadora RTC. Painel com semáforo (🟢🟡🔴) e resumo das últimas 24h. |
 | **Hub Multi-Fontes (`documento_fiscal`)** | **Produção** | Deduplicação por chave de acesso única por escritório (`NOTASYNC_SEF`, `SIEG`, `UPLOAD`) com atualização em caso de cancelamento posterior. |
-| **Integração SIEG** | **Produção** | Coleta de NF-e (55) e CT-e (57) com chave de API criptografada no cofre AES-256-GCM, sem exposição de credenciais em logs ou tela. |
+| **Integração SIEG** | **Em preparação** | Coleta de NF-e (55) e CT-e (57) com chave de API criptografada no cofre AES-256-GCM, sem exposição de credenciais em logs ou tela. Em homologação técnica aguardando documentação oficial da API. |
 | **NotaSync Nuvem & Cofre A1** | **Produção** | Upload de certificados A1 (AES-256-GCM), monitoramento de empresas, busca contínua na SEF/SC, download em lote de XMLs (ZIP) e diagnóstico de erro SAT 8002. |
 | **Em Dia (Rotinas e Obrigações)** | **Piloto** | Geração mensal idempotente de tarefas, modelos customizáveis, diário da empresa e criação de tarefas preventivas automáticas de divergência IBS/CBS. |
-| **DANFSe Nacional (WASM)** | **Produção** | Emissão e visualização de Documento Auxiliar da NFS-e 100% no navegador (zero envio de XML a servidores externos). |
+| **DANFSe Nacional (WASM)** | **Produção** | Emissão e visualização de Documento Auxiliar da NFS-e no navegador via WebAssembly (zero envio de XML a servidores externos). |
 | **XML → Excel Universal** | **Produção** | Conversor de notas e itens para planilhas XLSX estruturadas, direto no navegador ou via endpoint de streaming da API. |
 | **Admin MakerPixel** | **Produção** | Criação de testes de 30 dias, gestão de planos e limites, prorrogações, conversões e suspensão imediata de escritórios. |
 | **Garantias LGPD (Artigos 17 e 18)** | **Produção** | Exportação completa dos dados do escritório em arquivo ZIP estruturado e expurgo definitivo com dupla confirmação do CNPJ. |
