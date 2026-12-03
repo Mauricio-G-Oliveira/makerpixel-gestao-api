@@ -7,21 +7,25 @@ public class OperacaoItemRtcRequest {
     private String codigoProduto;
     private String descricao;
     private String ncm;
+    private String nbs;
     private String cfop;
     private String cst;
     private String cClassTrib;
     private BigDecimal quantidade;
+    private String unidade;
     private BigDecimal valorTotal;
     private BigDecimal baseCalculo;
     private String ufOrigem;
     private String municipioOrigem;
     private String ufDestino;
     private String municipioDestino;
+    private AliquotasNominaisDto aliquotasNominais;
 
     public OperacaoItemRtcRequest() {}
 
     public Integer getNumeroItem() { return numeroItem; }
     public void setNumeroItem(Integer numeroItem) { this.numeroItem = numeroItem; }
+    public void setNumero(Integer numero) { this.numeroItem = numero; }
 
     public String getCodigoProduto() { return codigoProduto; }
     public void setCodigoProduto(String codigoProduto) { this.codigoProduto = codigoProduto; }
@@ -31,6 +35,9 @@ public class OperacaoItemRtcRequest {
 
     public String getNcm() { return ncm; }
     public void setNcm(String ncm) { this.ncm = ncm; }
+
+    public String getNbs() { return nbs; }
+    public void setNbs(String nbs) { this.nbs = nbs; }
 
     public String getCfop() { return cfop; }
     public void setCfop(String cfop) { this.cfop = cfop; }
@@ -43,6 +50,9 @@ public class OperacaoItemRtcRequest {
 
     public BigDecimal getQuantidade() { return quantidade; }
     public void setQuantidade(BigDecimal quantidade) { this.quantidade = quantidade; }
+
+    public String getUnidade() { return unidade; }
+    public void setUnidade(String unidade) { this.unidade = unidade; }
 
     public BigDecimal getValorTotal() { return valorTotal; }
     public void setValorTotal(BigDecimal valorTotal) { this.valorTotal = valorTotal; }
@@ -61,4 +71,7 @@ public class OperacaoItemRtcRequest {
 
     public String getMunicipioDestino() { return municipioDestino; }
     public void setMunicipioDestino(String municipioDestino) { this.municipioDestino = municipioDestino; }
+
+    public AliquotasNominaisDto getAliquotasNominais() { return aliquotasNominais; }
+    public void setAliquotasNominais(AliquotasNominaisDto aliquotasNominais) { this.aliquotasNominais = aliquotasNominais; }
 }

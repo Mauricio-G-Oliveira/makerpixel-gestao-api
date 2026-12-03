@@ -46,6 +46,22 @@ public class ReformaCalculadoraController {
     }
 
     /**
+     * Calcula tributos de uma operação completa (OperacaoInput -> ROC da Receita Federal).
+     */
+    @PostMapping("/calcular")
+    public ResponseEntity<java.util.Map<String, Object>> calcularOperacao(@RequestBody OperacaoRtcRequest operacao) {
+        return ResponseEntity.ok(calculadoraRtcClient.calcularRoc(operacao));
+    }
+
+    /**
+     * Calcula Base de Cálculo Unificada (baseRG, baseIS, baseSN) conforme vigência anual da LC 214/2025.
+     */
+    @PostMapping("/base-calculo-unificada")
+    public ResponseEntity<BaseCalculoUnificadaResponse> calcularBaseUnificada(@RequestBody BaseCalculoUnificadaRequest request) {
+        return ResponseEntity.ok(calculadoraRtcClient.calcularBaseCalculoUnificada(request));
+    }
+
+    /**
      * Calcula tributos de um item avulso para simulação instantânea pelo contador.
      */
     @PostMapping("/calcular-item")

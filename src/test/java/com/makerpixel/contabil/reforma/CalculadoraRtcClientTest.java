@@ -95,26 +95,30 @@ public class CalculadoraRtcClientTest {
                   "objetos": [
                     {
                       "nObj": 1,
+                      "estadoItem": "CALCULADO",
                       "tribCalc": {
                         "IBSCBS": {
+                          "CST": "200",
+                          "cClassTrib": "200028",
                           "gIBSCBS": {
-                            "vBC": 1000.00,
-                            "cst": "01",
-                            "pRedAliq": 0.0,
-                            "fundamentacaoLegal": "LC 214/2025, Art. 343",
-                            "memoriaCalculo": "Base: 1000.00 | CBS: 0.9% = 9.00 | IBS UF: 0.05% = 0.50 | IBS Mun: 0.05% = 0.50",
+                            "vBC": "1000.00",
                             "gCBS": {
-                              "pCBS": 0.90,
-                              "vCBS": 9.00
+                              "pCBS": "0.90",
+                              "gRed": { "pRedAliq": "60.00", "pAliqEfet": "0.36" },
+                              "vCBS": "3.60",
+                              "memoriaCalculo": "CBS: Base 1000.00 x 0.36% = 3.60"
                             },
                             "gIBSUF": {
-                              "pIBS": 0.05,
-                              "vIBS": 0.50
+                              "pIBSUF": "0.05",
+                              "gRed": { "pRedAliq": "60.00", "pAliqEfet": "0.02" },
+                              "vIBSUF": "0.20"
                             },
                             "gIBSMun": {
-                              "pIBS": 0.05,
-                              "vIBS": 0.50
-                            }
+                              "pIBSMun": "0.05",
+                              "gRed": { "pRedAliq": "60.00", "pAliqEfet": "0.02" },
+                              "vIBSMun": "0.20"
+                            },
+                            "vIBS": "0.40"
                           }
                         }
                       }
@@ -126,9 +130,11 @@ public class CalculadoraRtcClientTest {
         serverHolder[0].expect(requestTo("https://piloto-cbs.tributos.gov.br/servico/calculadora-consumo/api/calculadora/regime-geral"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(jsonPath("$.id").value("OP-123"))
+                .andExpect(jsonPath("$.municipio").value(4218707))
                 .andExpect(jsonPath("$.dhFatoGerador").exists())
                 .andExpect(jsonPath("$.itens[0].numero").value(1))
                 .andExpect(jsonPath("$.itens[0].ncm").value("84713012"))
+                .andExpect(jsonPath("$.itens[0].cst").value("200"))
                 .andRespond(withSuccess(jsonResposta, MediaType.APPLICATION_JSON));
 
         OperacaoRtcRequest req = new OperacaoRtcRequest();
@@ -138,8 +144,8 @@ public class CalculadoraRtcClientTest {
         OperacaoItemRtcRequest item = new OperacaoItemRtcRequest();
         item.setNumeroItem(1);
         item.setNcm("84713012");
-        item.setCst("01");
-        item.setcClassTrib("000001");
+        item.setCst("200");
+        item.setcClassTrib("200028");
         item.setBaseCalculo(new BigDecimal("1000.00"));
         item.setQuantidade(BigDecimal.ONE);
         req.setItens(List.of(item));
@@ -153,14 +159,15 @@ public class CalculadoraRtcClientTest {
         CalculoItemRtcResponse ci = resp.getItens().get(0);
         assertEquals(1, ci.getNumeroItem());
         assertEquals("CALCULADO", ci.getStatus());
-        assertEquals("01", ci.getCstCalculado());
+        assertEquals("200", ci.getCstCalculado());
+        assertEquals("200028", ci.getcClassTrib());
+        assertEquals(new BigDecimal("60.00"), ci.getPercentualReducao());
         assertEquals(new BigDecimal("1000.00"), ci.getBaseCalculo());
-        assertEquals(new BigDecimal("9.00"), ci.getValorCbs());
-        assertEquals(new BigDecimal("0.50"), ci.getValorIbsUf());
-        assertEquals(new BigDecimal("0.50"), ci.getValorIbsMun());
-        assertEquals(new BigDecimal("1.00"), ci.getValorIbsTotal());
-        assertEquals(new BigDecimal("1.00"), ci.getAliqEfetivaTotal());
-        assertTrue(ci.getMemoriaCalculo().contains("Base: 1000.00"));
+        assertEquals(new BigDecimal("3.60"), ci.getValorCbs());
+        assertEquals(new BigDecimal("0.20"), ci.getValorIbsUf());
+        assertEquals(new BigDecimal("0.20"), ci.getValorIbsMun());
+        assertEquals(new BigDecimal("0.40"), ci.getValorIbsTotal());
+        assertTrue(ci.getMemoriaCalculo().contains("1000.00"));
         serverHolder[0].verify();
     }
 
@@ -183,7 +190,7 @@ public class CalculadoraRtcClientTest {
     }
 
     @Test
-    @DisplayName("Fase 2: Operação a partir de 2027 exige alíquotas nominais e é recusada com mensagem clara")
+    @DisplayName("Fase 2: Operação a partir de 2027 sem alíquotas nominais é recusada com mensagem clara")
     void testOperacao2027RecusadaComMensagemClara() {
         CalculadoraRtcClient client = new CalculadoraRtcClient("https://piloto-cbs.tributos.gov.br/servico/calculadora-consumo/api", false);
 
@@ -201,5 +208,29 @@ public class CalculadoraRtcClientTest {
 
         assertTrue(ex.getMessage().contains("2027"));
         assertTrue(ex.getMessage().contains("alíquotas nominais"));
+    }
+
+    @Test
+    @DisplayName("Base de Cálculo Unificada 2027 ignora PIS/COFINS e preserva avisos conforme Receita Federal")
+    void testBaseCalculoUnificadaLocal2027() {
+        CalculadoraRtcClient client = new CalculadoraRtcClient("http://127.0.0.1:59999", true);
+        BaseCalculoUnificadaRequest req = new BaseCalculoUnificadaRequest();
+        req.setAnoFatoGerador(2027);
+        req.setvProd(new BigDecimal("1000.00"));
+        req.setvFrete(new BigDecimal("50.00"));
+        req.setvSeg(new BigDecimal("20.00"));
+        req.setvOutro(new BigDecimal("10.00"));
+        req.setvDesc(new BigDecimal("50.00"));
+        req.setvIS(new BigDecimal("30.00"));
+        req.setvPIS(new BigDecimal("9.25"));
+        req.setvCOFINS(new BigDecimal("46.25"));
+        req.setvICMS(new BigDecimal("180.00"));
+        req.setvFCP(new BigDecimal("10.00"));
+
+        BaseCalculoUnificadaResponse resp = client.calcularBaseCalculoUnificada(req);
+        assertEquals(new BigDecimal("870.00"), resp.getBaseRG());
+        assertEquals(new BigDecimal("840.00"), resp.getBaseIS());
+        assertEquals(new BigDecimal("1060.00"), resp.getBaseSN());
+        assertEquals(2, resp.getAvisos().size());
     }
 }

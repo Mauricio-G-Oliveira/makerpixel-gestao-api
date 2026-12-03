@@ -49,7 +49,7 @@ public class ReformaAuditorTest {
 
         CalculoItemRtcResponse calc = resp.getItens().get(0);
         assertEquals("CALCULADO", calc.getStatus());
-        assertEquals("01", calc.getCstCalculado());
+        assertEquals("000", calc.getCstCalculado());
         // CBS: 0.90% de 5000 = 45.00
         assertEquals(new BigDecimal("45.00"), calc.getValorCbs());
         // IBS UF: 0.05% de 5000 = 2.50
@@ -61,16 +61,17 @@ public class ReformaAuditorTest {
     }
 
     @Test
-    @DisplayName("Calculadora RTC: redução de 60% para serviços essenciais (cClassTrib 20xxxx)")
+    @DisplayName("Calculadora RTC: redução de 60% para serviços essenciais (cClassTrib 200028)")
     void testCalculadoraRtcReducao60() {
         OperacaoRtcRequest op = new OperacaoRtcRequest();
         OperacaoItemRtcRequest item = new OperacaoItemRtcRequest();
         item.setNumeroItem(1);
         item.setDescricao("Serviço de Educação Superior");
-        item.setNcm("8520");
+        item.setNbs("122011200");
         item.setValorTotal(new BigDecimal("1000.00"));
         item.setBaseCalculo(new BigDecimal("1000.00"));
-        item.setcClassTrib("200001"); // Redução 60%
+        item.setCst("200");
+        item.setcClassTrib("200028"); // Redução 60%
 
         op.setItens(List.of(item));
 
@@ -78,7 +79,7 @@ public class ReformaAuditorTest {
         CalculoItemRtcResponse calc = resp.getItens().get(0);
 
         assertEquals("CALCULADO", calc.getStatus());
-        assertEquals("02", calc.getCstCalculado());
+        assertEquals("200", calc.getCstCalculado());
         assertEquals(new BigDecimal("60.00"), calc.getPercentualReducao());
         // CBS com 60% de redução = 40% de 0.90% = 0.36% de 1000 = 3.60
         assertEquals(new BigDecimal("3.60"), calc.getValorCbs());
@@ -179,7 +180,7 @@ public class ReformaAuditorTest {
                       <prod><xProd>Serviço</xProd><vProd>1000.00</vProd></prod>
                       <imposto>
                         <IBSCBS>
-                          <CST>01</CST>
+                          <CST>000</CST>
                           <cClassTrib>000001</cClassTrib>
                           <vBC>1000.00</vBC>
                           <gCBS><vCBS>9.00</vCBS></gCBS>

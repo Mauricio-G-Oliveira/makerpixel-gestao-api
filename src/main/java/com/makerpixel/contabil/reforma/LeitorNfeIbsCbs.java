@@ -170,7 +170,7 @@ public class LeitorNfeIbsCbs {
 
             if (temIbsCbs) {
                 cst = obterTextoTag(ibscbs, "CST", "");
-                if (cst.isEmpty()) cst = obterTextoTag(ibscbs, "cst", "01");
+                if (cst.isEmpty()) cst = obterTextoTag(ibscbs, "cst", "000");
                 cClassTrib = obterTextoTag(ibscbs, "cClassTrib", "");
                 if (cClassTrib.isEmpty()) cClassTrib = obterTextoTag(ibscbs, "cclasstrib", "");
 
