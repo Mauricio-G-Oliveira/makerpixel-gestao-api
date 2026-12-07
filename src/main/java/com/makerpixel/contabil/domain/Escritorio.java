@@ -10,6 +10,9 @@ import java.util.UUID;
 @Table(name = "escritorio")
 public class Escritorio {
 
+    public static final UUID ESCRITORIO_MODELO_ID = UUID.fromString("00000000-0000-0000-0000-00000000d300");
+    public static final String ESCRITORIO_MODELO_CNPJ = "99000000000159";
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -106,6 +109,10 @@ public class Escritorio {
     public boolean podeUsarModulo(String modulo) {
         if (!isAcessoValido()) return false;
         return hasModulo(modulo);
+    }
+
+    public boolean isEscritorioModelo() {
+        return ESCRITORIO_MODELO_ID.equals(this.id) || ESCRITORIO_MODELO_CNPJ.equals(this.cnpj);
     }
 
     // Getters and Setters

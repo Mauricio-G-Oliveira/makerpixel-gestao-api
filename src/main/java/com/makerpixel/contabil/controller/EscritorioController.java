@@ -123,6 +123,7 @@ public class EscritorioController {
             e.getMaxUsuarios(),
             e.getMaxEmpresas(),
             e.isSuporteAtivo(),
+            e.isEscritorioModelo(),
             e.getCriadoEm()
         );
     }

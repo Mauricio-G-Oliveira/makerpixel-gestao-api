@@ -58,6 +58,7 @@ public class EscritorioDTOs {
         int maxUsuarios,
         int maxEmpresas,
         boolean suporteLiberado,
+        boolean modelo,
         OffsetDateTime criadoEm
     ) {}
 

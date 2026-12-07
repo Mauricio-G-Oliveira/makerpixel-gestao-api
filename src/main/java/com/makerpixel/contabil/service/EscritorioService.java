@@ -210,6 +210,10 @@ public class EscritorioService {
         Escritorio esc = escritorioRepository.findById(escritorioId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Escritório não encontrado."));
 
+        if (esc.isEscritorioModelo()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O Escritório Modelo de demonstração comercial não pode ser suspenso.");
+        }
+
         esc.setSituacao(SituacaoEscritorio.SUSPENSO);
         escritorioRepository.save(esc);
 

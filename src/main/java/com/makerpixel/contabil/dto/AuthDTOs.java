@@ -23,6 +23,7 @@ public class AuthDTOs {
         Perfil perfil,
         UUID escritorioId,
         String nomeEscritorio,
+        boolean escritorioModelo,
         boolean trocarSenhaPrimeiroAcesso,
         boolean testeAtivo,
         Long diasRestantesTeste,

@@ -131,6 +131,7 @@ public class AuthService {
             usuario.getPerfil(),
             escritorio != null ? escritorio.getId() : null,
             nomeEscritorio,
+            escritorio != null && escritorio.isEscritorioModelo(),
             Boolean.TRUE.equals(usuario.getTrocarSenhaPrimeiroAcesso()),
             testeAtivo,
             diasRestantes,
