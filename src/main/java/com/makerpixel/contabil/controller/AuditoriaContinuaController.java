@@ -197,13 +197,13 @@ public class AuditoriaContinuaController {
 
         // Status das fontes
         Map<String, Object> statusSef = new HashMap<>();
-        List<NotasyncExecucao> execs = execucaoRepository.findTop50ByEscritorioIdOrderByExecutadoEmDesc(escritorioId);
+        List<NotasyncExecucao> execs = execucaoRepository.findTop50ByEscritorioIdOrderByDataHoraDesc(escritorioId);
         if (!execs.isEmpty()) {
             NotasyncExecucao ult = execs.get(0);
-            statusSef.put("ultimaBusca", ult.getExecutadoEm() != null ? ult.getExecutadoEm().format(FMT_DATA) : null);
+            statusSef.put("ultimaBusca", ult.getDataHora() != null ? ult.getDataHora().format(FMT_DATA) : null);
             statusSef.put("cstat", ult.getCstat());
             statusSef.put("status", ult.getCstat() != null && ult.getCstat() == 138 ? "OK" : "ALERTA (" + ult.getCstat() + ")");
-            statusSef.put("motivo", ult.getMotivo());
+            statusSef.put("motivo", ult.getXmotivo());
         } else {
             statusSef.put("status", "NENHUMA_BUSCA");
         }

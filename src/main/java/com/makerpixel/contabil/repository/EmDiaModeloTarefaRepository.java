@@ -10,6 +10,7 @@ import java.util.UUID;
 
 @Repository
 public interface EmDiaModeloTarefaRepository extends JpaRepository<EmDiaModeloTarefa, UUID> {
+    List<EmDiaModeloTarefa> findByEscritorioId(UUID escritorioId);
     List<EmDiaModeloTarefa> findByEscritorioIdAndAtivoTrueOrderByDiaVencimentoAsc(UUID escritorioId);
     List<EmDiaModeloTarefa> findByEscritorioIdOrderByDiaVencimentoAsc(UUID escritorioId);
     Optional<EmDiaModeloTarefa> findByIdAndEscritorioId(UUID id, UUID escritorioId);

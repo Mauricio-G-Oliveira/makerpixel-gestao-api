@@ -436,7 +436,7 @@ public class NotasyncCloudWorkerService {
     }
 
     private boolean isEscritorioApto(Escritorio esc) {
-        if (esc.getSituacao() == SituacaoEscritorio.SUSPENSO || esc.getSituacao() == SituacaoEscritorio.CANCELADO) {
+        if (esc.getSituacao() == SituacaoEscritorio.SUSPENSO || esc.getSituacao() == SituacaoEscritorio.ENCERRADO) {
             return false;
         }
         if (esc.getSituacao() == SituacaoEscritorio.TESTE && esc.isTesteExpirado()) {

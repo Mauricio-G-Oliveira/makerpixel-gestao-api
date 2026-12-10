@@ -130,7 +130,7 @@ public class EmDiaService {
 
         // 1. NotaSync com erro 8002 no SAT
         try {
-            List<NotasyncExecucao> execs = execucaoRepository.findTop50ByEscritorioIdOrderByExecutadoEmDesc(escritorioId);
+            List<NotasyncExecucao> execs = execucaoRepository.findTop50ByEscritorioIdOrderByDataHoraDesc(escritorioId);
             for (NotasyncExecucao ex : execs) {
                 if (ex.getCstat() != null && ex.getCstat() == 8002) {
                     String chaveDedup = "SAT_8002_" + ex.getCnpj();
@@ -486,8 +486,7 @@ public class EmDiaService {
                 GerarMesResponse respMes = gerarMes(esc.getId(), mesAtual);
                 totalTarefasModelosCriadas += respMes.tarefasCriadas();
 
-                GerarTarefasAutomaticasResponse respAuto = gerarTarefasAutomaticas(esc.getId());
-                totalTarefasAutomaticasCriadas += respAuto.tarefasCriadas();
+                totalTarefasAutomaticasCriadas += gerarTarefasAutomaticas(esc.getId());
 
                 escritoriosProcessados++;
             } catch (Exception ignored) {
@@ -524,14 +523,14 @@ public class EmDiaService {
                 escritorioId, chaveDedup, statusIgnorados
         );
 
-        String nomeTarefa = String.format("Revisar divergências IBS/CBS – %s – %s",
-                (razaoSocial != null && !razaoSocial.isBlank()) ? razaoSocial : "Empresa", competencia);
+        String nomeTarefa = String.format("Revisar %d divergência(s) IBS/CBS – %s – %s",
+                totalDivergencias,
+                (razaoSocial != null && !razaoSocial.isBlank()) ? razaoSocial : "Empresa",
+                competencia);
 
         if (optExistente.isPresent()) {
             EmDiaTarefa t = optExistente.get();
             t.setNome(nomeTarefa);
-            t.setDescricao(String.format("Detectadas %d divergência(s) de IBS/CBS na auditoria contínua da competência %s.", totalDivergencias, competencia));
-            t.setAtualizadoEm(OffsetDateTime.now());
             tarefaRepository.save(t);
         } else {
             Empresa emp = empresaRepository.findByIdAndEscritorioId(empresaId, escritorioId).orElse(null);
@@ -539,7 +538,6 @@ public class EmDiaService {
             t.setEscritorioId(escritorioId);
             t.setEmpresaId(empresaId);
             t.setNome(nomeTarefa);
-            t.setDescricao(String.format("Detectadas %d divergência(s) de IBS/CBS na auditoria contínua da competência %s.", totalDivergencias, competencia));
             t.setSetor(SetorTarefa.FISCAL);
             t.setMesCompetencia(competencia);
             t.setPrazo(LocalDate.now().plusDays(5));

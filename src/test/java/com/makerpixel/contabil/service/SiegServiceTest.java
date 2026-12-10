@@ -33,8 +33,10 @@ public class SiegServiceTest {
         UUID escritorioId = UUID.randomUUID();
         String apiKey = "sieg_live_secret_key_9876";
 
+        byte[] cipherMock = "cifrado_bytes".getBytes();
+        byte[] ivMock = "iv_12_bytes!".getBytes();
         when(cofreCryptoService.cifrarTexto(apiKey))
-                .thenReturn(new TextoEncifrado("cifrado_bytes_base64", "iv_12_bytes"));
+                .thenReturn(new TextoEncifrado(cipherMock, ivMock));
         when(siegConfigRepository.findByEscritorioId(escritorioId))
                 .thenReturn(Optional.empty());
         when(siegConfigRepository.save(any(SiegConfig.class))).thenAnswer(i -> {
@@ -76,14 +78,16 @@ public class SiegServiceTest {
     @DisplayName("SIEG Honesta: testar conexão retorna status EM_PREPARACAO e nunca finge sucesso")
     void testTestarConexaoSiegHonesta() {
         UUID escritorioId = UUID.randomUUID();
+        byte[] cipherMock = "cifrado".getBytes();
+        byte[] ivMock = "iv".getBytes();
         SiegConfig cfg = new SiegConfig();
         cfg.setEscritorioId(escritorioId);
-        cfg.setApiKeyCifrada("cifrado");
-        cfg.setIvDados("iv");
+        cfg.setApiKeyCifrada(cipherMock);
+        cfg.setIvDados(ivMock);
         cfg.setUltimosQuatro("1234");
 
         when(siegConfigRepository.findByEscritorioId(escritorioId)).thenReturn(Optional.of(cfg));
-        when(cofreCryptoService.decifrarTexto("cifrado", "iv")).thenReturn("sieg_token_valido_1234");
+        when(cofreCryptoService.decifrarTexto(cipherMock, ivMock)).thenReturn("sieg_token_valido_1234");
 
         var resp = siegService.testarConexao(escritorioId);
 

@@ -81,16 +81,17 @@ public class ReformaAuditorService {
      */
     @Transactional
     public ReformaLote processarDoNotasync(UUID escritorioId, UUID empresaId, String competencia) {
-        List<NotasyncDocumento> docs = notasyncDocumentoRepository.findByEscritorioIdAndEmpresaIdAndCompetencia(
-                escritorioId, empresaId, competencia
-        );
+        String compFiltro = (competencia != null && !competencia.isBlank()) ? competencia.trim() : null;
+        List<NotasyncDocumento> docs = notasyncDocumentoRepository.findDocsParaAuditoria(escritorioId, empresaId).stream()
+                .filter(d -> compFiltro == null || (d.getDataEmissao() != null && d.getDataEmissao().toString().startsWith(compFiltro)))
+                .toList();
 
         List<NotaFiscalIbsCbs> notas = new ArrayList<>();
         for (NotasyncDocumento doc : docs) {
             try {
                 byte[] bytesXml = null;
-                if (doc.getCaminhoStorage() != null && !doc.getCaminhoStorage().isEmpty()) {
-                    bytesXml = storageService.baixarArquivo(doc.getCaminhoStorage());
+                if (doc.getStoragePath() != null && !doc.getStoragePath().isEmpty()) {
+                    bytesXml = storageService.baixarArquivo(doc.getStoragePath());
                 }
                 if (bytesXml != null) {
                     NotaFiscalIbsCbs nf = LeitorNfeIbsCbs.lerXml(new ByteArrayInputStream(bytesXml));
@@ -261,6 +262,7 @@ public class ReformaAuditorService {
             }
         }
 
+        lote.setTotalNotas(notas.size());
         lote.setTotalItens(totalItens);
         lote.setTotalOk(totalOk);
         lote.setTotalDivergencias(totalDivergencias);

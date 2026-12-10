@@ -2,6 +2,7 @@ package com.makerpixel.contabil.service;
 
 import com.makerpixel.contabil.domain.AuditoriaPendente;
 import com.makerpixel.contabil.domain.DocumentoFiscal;
+import com.makerpixel.contabil.domain.Empresa;
 import com.makerpixel.contabil.fonte.DocumentoColetadoDTO;
 import com.makerpixel.contabil.repository.AuditoriaPendenteRepository;
 import com.makerpixel.contabil.repository.DocumentoFiscalRepository;
@@ -40,6 +41,8 @@ public class DocumentoFiscalIngestaoTest {
     void testDeduplicacaoFontesMultiplas() {
         UUID escritorioId = UUID.randomUUID();
         UUID empresaId = UUID.randomUUID();
+        Empresa emp = new Empresa();
+        emp.setId(empresaId);
         String chave = "42261111222333000181550010000000011000000018";
 
         DocumentoFiscal docExistente = new DocumentoFiscal();
@@ -60,7 +63,7 @@ public class DocumentoFiscalIngestaoTest {
                 "AUTORIZADA", null, "storage/path/nfe.xml", null, "SIEG"
         );
 
-        DocumentoFiscal resultado = ingestaoService.ingerirDocumento(escritorioId, empresaId, dtoSieg);
+        DocumentoFiscal resultado = ingestaoService.ingerirDocumento(escritorioId, emp, dtoSieg);
 
         assertNotNull(resultado);
         assertEquals(2, resultado.getFontes().size());
@@ -74,6 +77,8 @@ public class DocumentoFiscalIngestaoTest {
     void testCancelamentoPosterior() {
         UUID escritorioId = UUID.randomUUID();
         UUID empresaId = UUID.randomUUID();
+        Empresa emp = new Empresa();
+        emp.setId(empresaId);
         String chave = "42261111222333000181550010000000011000000018";
 
         DocumentoFiscal docExistente = new DocumentoFiscal();
@@ -92,7 +97,7 @@ public class DocumentoFiscalIngestaoTest {
                 "CANCELADA", "Cancelamento homologado pelo emitente", null, null, "SIEG"
         );
 
-        DocumentoFiscal resultado = ingestaoService.ingerirDocumento(escritorioId, empresaId, dtoCancelada);
+        DocumentoFiscal resultado = ingestaoService.ingerirDocumento(escritorioId, emp, dtoCancelada);
 
         assertEquals("CANCELADA", resultado.getSituacao());
         assertEquals("Cancelamento homologado pelo emitente", resultado.getMotivoCancelamento());
@@ -103,6 +108,8 @@ public class DocumentoFiscalIngestaoTest {
     void testEnfileiramentoAuditoriaPendente() {
         UUID escritorioId = UUID.randomUUID();
         UUID empresaId = UUID.randomUUID();
+        Empresa emp = new Empresa();
+        emp.setId(empresaId);
         String chave = "42261111222333000181550010000000021000000029";
 
         when(documentoFiscalRepository.findByEscritorioIdAndChaveAcesso(escritorioId, chave))
@@ -117,7 +124,7 @@ public class DocumentoFiscalIngestaoTest {
                 "AUTORIZADA", null, null, "<nfeProc></nfeProc>", "UPLOAD"
         );
 
-        ingestaoService.ingerirDocumento(escritorioId, empresaId, dtoNovo);
+        ingestaoService.ingerirDocumento(escritorioId, emp, dtoNovo);
 
         ArgumentCaptor<AuditoriaPendente> pendenteCaptor = ArgumentCaptor.forClass(AuditoriaPendente.class);
         verify(auditoriaPendenteRepository, times(1)).save(pendenteCaptor.capture());

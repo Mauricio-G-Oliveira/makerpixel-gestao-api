@@ -9,5 +9,6 @@ import java.util.UUID;
 
 @Repository
 public interface EmDiaAnotacaoRepository extends JpaRepository<EmDiaAnotacao, UUID> {
+    List<EmDiaAnotacao> findByEscritorioId(UUID escritorioId);
     List<EmDiaAnotacao> findByEscritorioIdAndEmpresaIdOrderByCriadoEmDesc(UUID escritorioId, UUID empresaId);
 }

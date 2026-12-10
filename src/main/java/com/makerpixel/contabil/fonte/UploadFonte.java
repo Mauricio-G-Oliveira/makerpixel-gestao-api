@@ -41,14 +41,28 @@ public class UploadFonte implements FonteDocumentos {
                         new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8))
                 );
 
-                if (nf.chave() != null && !nf.chave().isBlank()) {
+                if (nf.chaveAcesso() != null && !nf.chaveAcesso().isBlank()) {
+                    int numNota = 0;
+                    if (nf.numeroNota() != null && !nf.numeroNota().isBlank()) {
+                        try {
+                            numNota = Integer.parseInt(nf.numeroNota().replaceAll("\\D", ""));
+                        } catch (NumberFormatException ignored) {}
+                    }
+                    BigDecimal valorTotal = BigDecimal.ZERO;
+                    if (nf.itens() != null) {
+                        for (LeitorNfeIbsCbs.ItemNotaIbsCbs item : nf.itens()) {
+                            if (item.valorItem() != null) {
+                                valorTotal = valorTotal.add(item.valorItem());
+                            }
+                        }
+                    }
                     lista.add(new DocumentoColetadoDTO(
-                            nf.chave(),
+                            nf.chaveAcesso(),
                             nf.modelo() != null ? nf.modelo() : "55",
-                            nf.serie(),
-                            nf.numero(),
+                            1,
+                            numNota,
                             nf.dataEmissao() != null ? nf.dataEmissao() : OffsetDateTime.now(),
-                            nf.valorTotal() != null ? nf.valorTotal() : BigDecimal.ZERO,
+                            valorTotal,
                             "AUTORIZADA",
                             null,
                             null,

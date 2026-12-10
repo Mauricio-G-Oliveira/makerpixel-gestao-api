@@ -7,6 +7,7 @@ public final class TenantContext {
     private static final ThreadLocal<UUID> currentEscritorioId = new ThreadLocal<>();
     private static final ThreadLocal<Boolean> isAdminProduto = ThreadLocal.withInitial(() -> false);
     private static final ThreadLocal<UUID> currentUserId = new ThreadLocal<>();
+    private static final ThreadLocal<String> currentUserEmail = new ThreadLocal<>();
 
     private TenantContext() {}
 
@@ -34,9 +35,18 @@ public final class TenantContext {
         currentUserId.set(userId);
     }
 
+    public static String getUsuarioEmail() {
+        return currentUserEmail.get();
+    }
+
+    public static void setUsuarioEmail(String email) {
+        currentUserEmail.set(email);
+    }
+
     public static void clear() {
         currentEscritorioId.remove();
         isAdminProduto.remove();
         currentUserId.remove();
+        currentUserEmail.remove();
     }
 }

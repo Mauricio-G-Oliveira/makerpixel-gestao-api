@@ -136,7 +136,7 @@ class EmDiaServiceTest {
         ex.setCstat(8002);
 
         when(empresaRepository.findByEscritorioId(escritorioId)).thenReturn(List.of(emp));
-        when(execucaoRepository.findTop50ByEscritorioIdOrderByExecutadoEmDesc(escritorioId)).thenReturn(List.of(ex));
+        when(execucaoRepository.findTop50ByEscritorioIdOrderByDataHoraDesc(escritorioId)).thenReturn(List.of(ex));
 
         // Primeira vez: não existe aberta
         when(tarefaRepository.existsByEscritorioIdAndChaveDeduplicacaoAndStatusNotIn(

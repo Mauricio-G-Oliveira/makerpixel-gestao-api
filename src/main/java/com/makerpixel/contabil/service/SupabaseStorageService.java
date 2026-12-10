@@ -99,6 +99,19 @@ public class SupabaseStorageService {
     }
 
     /**
+     * Recupera o XML descompactado em bytes a partir do path de armazenamento, retornando null se não encontrado.
+     */
+    public byte[] baixarArquivo(String storagePath) {
+        try {
+            String xml = obterXml(storagePath);
+            return xml != null ? xml.getBytes(StandardCharsets.UTF_8) : null;
+        } catch (Exception e) {
+            log.debug("Arquivo {} indisponível no storage: {}", storagePath, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
      * Escreve um ZIP com todos os XMLs daquele mês em streaming diretamente no OutputStream.
      */
     public void gerarZipMesStreaming(UUID escritorioId, String cnpj, String anoMes, List<Map<String, String>> docs, OutputStream outputStream) throws IOException {

@@ -83,7 +83,20 @@ public class CofreCryptoService {
             keyStore.load(new ByteArrayInputStream(pfxBytes), senha.toCharArray());
         } catch (Exception e) {
             String msg = e.getMessage() != null ? e.getMessage().toLowerCase() : "";
-            if (msg.contains("password") || msg.contains("keystore password") || msg.contains("pad block corrupted") || msg.contains("mac")) {
+            String causeMsg = (e.getCause() != null && e.getCause().getMessage() != null)
+                    ? e.getCause().getMessage().toLowerCase()
+                    : "";
+            String combinado = msg + " " + causeMsg;
+            if (e instanceof UnrecoverableKeyException
+                    || e.getCause() instanceof UnrecoverableKeyException
+                    || combinado.contains("password")
+                    || combinado.contains("senha")
+                    || combinado.contains("incorret")
+                    || combinado.contains("incorrect")
+                    || combinado.contains("integrity")
+                    || combinado.contains("decrypt")
+                    || combinado.contains("pad block")
+                    || combinado.contains("mac")) {
                 throw new IllegalArgumentException("Senha do certificado digital incorreta.");
             }
             throw new IllegalArgumentException("Arquivo inválido ou corrompido. Forneça um certificado digital A1 (.pfx ou .p12).", e);

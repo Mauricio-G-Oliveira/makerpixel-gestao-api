@@ -47,6 +47,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     UUID escritorioId = escritorioIdStr != null ? UUID.fromString(escritorioIdStr) : null;
 
                     TenantContext.setUserId(userId);
+                    TenantContext.setUsuarioEmail(email);
                     TenantContext.setEscritorioId(escritorioId);
                     TenantContext.setAdminProduto(perfil == Perfil.ADMIN_PRODUTO);
 

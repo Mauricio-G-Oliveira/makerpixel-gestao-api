@@ -37,4 +37,15 @@ public interface NotasyncDocumentoRepository extends JpaRepository<NotasyncDocum
     long countByEscritorioIdAndCnpj(UUID escritorioId, String cnpj);
 
     List<NotasyncDocumento> findTop500ByEscritorioIdOrderByDataEmissaoDesc(UUID escritorioId);
+
+    @Query("SELECT d FROM NotasyncDocumento d " +
+           "WHERE d.escritorioId = :escritorioId " +
+           "AND (:empresaId IS NULL " +
+           "     OR d.cnpj IN (SELECT ne.cnpj FROM NotasyncEmpresa ne WHERE ne.id = :empresaId AND ne.escritorioId = :escritorioId) " +
+           "     OR d.cnpj IN (SELECT emp.cnpj FROM Empresa emp WHERE emp.id = :empresaId AND emp.escritorioId = :escritorioId)) " +
+           "ORDER BY d.dataEmissao DESC")
+    List<NotasyncDocumento> findDocsParaAuditoria(
+            @Param("escritorioId") UUID escritorioId,
+            @Param("empresaId") UUID empresaId
+    );
 }

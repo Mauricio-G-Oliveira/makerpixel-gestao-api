@@ -14,6 +14,8 @@ public interface NotasyncExecucaoRepository extends JpaRepository<NotasyncExecuc
 
     List<NotasyncExecucao> findTop20ByEscritorioIdOrderByDataHoraDesc(UUID escritorioId);
 
+    List<NotasyncExecucao> findTop50ByEscritorioIdOrderByDataHoraDesc(UUID escritorioId);
+
     Page<NotasyncExecucao> findByEscritorioId(UUID escritorioId, Pageable pageable);
 
     List<NotasyncExecucao> findByEscritorioIdAndCnpjOrderByDataHoraDesc(UUID escritorioId, String cnpj);

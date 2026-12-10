@@ -92,7 +92,7 @@ public class AuditoriaContinuaWorkerTest {
         when(reformaLoteRepository.sumTotalNotasPorCompetencia(eq(escritorioId), any())).thenReturn(10L);
 
         // Já existe auditoria com essa chave e essa versão oficial
-        when(reformaItemRepository.existsByEscritorioIdAndChaveNfeAndVersaoCalculadora(escritorioId, chave, versao))
+        when(reformaItemRepository.existsByEscritorioIdAndChaveNfeAndVersaoCalculadora(escritorioId, chave, "LC-214"))
                 .thenReturn(true);
 
         var resultado = workerService.processarPendentes(escritorioId, 10);

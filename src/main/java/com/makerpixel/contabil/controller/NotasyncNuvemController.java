@@ -178,10 +178,10 @@ public class NotasyncNuvemController {
 
         for (NotasyncDocumento d : docs) {
             sb.append(d.getChaveAcesso()).append(";")
-              .append(d.getNumero() != null ? d.getNumero() : "").append(";")
-              .append(d.getSerie() != null ? d.getSerie() : "").append(";")
+              .append(d.getNumero()).append(";")
+              .append(d.getSerie()).append(";")
               .append(d.getDataEmissao() != null ? d.getDataEmissao().toString() : "").append(";")
-              .append(d.getCnpjEmitente()).append(";")
+              .append(d.getCnpj() != null ? d.getCnpj() : "").append(";")
               .append(d.getValorTotal() != null ? d.getValorTotal().toString().replace(".", ",") : "0,00").append(";")
               .append(d.getSituacao()).append(";")
               .append(d.getNsu() != null ? d.getNsu() : "").append("\n");

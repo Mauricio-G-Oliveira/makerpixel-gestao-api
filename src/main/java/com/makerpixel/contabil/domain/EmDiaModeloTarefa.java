@@ -82,6 +82,7 @@ public class EmDiaModeloTarefa {
             case LUCRO_PRESUMIDO -> aplicaLucroPresumido;
             case LUCRO_REAL -> aplicaLucroReal;
             case MEI -> aplicaMei;
+            default -> false;
         };
     }
 
