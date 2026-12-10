@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
@@ -48,10 +49,8 @@ public class DocumentoFiscal {
     @Column(name = "motivo_cancelamento", columnDefinition = "TEXT")
     private String motivoCancelamento;
 
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "documento_fiscal_fontes", joinColumns = @JoinColumn(name = "documento_id"))
-    @Column(name = "fonte")
-    private List<String> fontes = new ArrayList<>();
+    @Column(name = "fontes", nullable = false)
+    private String[] fontes = new String[0];
 
     @Column(name = "storage_path", length = 500)
     private String storagePath;
@@ -168,19 +167,20 @@ public class DocumentoFiscal {
     }
 
     public List<String> getFontes() {
-        return fontes;
+        if (this.fontes == null) return new ArrayList<>();
+        return new ArrayList<>(Arrays.asList(this.fontes));
     }
 
     public void setFontes(List<String> fontes) {
-        this.fontes = fontes;
+        this.fontes = fontes != null ? fontes.toArray(String[]::new) : new String[0];
     }
 
     public void adicionarFonte(String fonte) {
-        if (this.fontes == null) {
-            this.fontes = new ArrayList<>();
-        }
-        if (!this.fontes.contains(fonte)) {
-            this.fontes.add(fonte);
+        if (fonte == null || fonte.isBlank()) return;
+        List<String> lista = getFontes();
+        if (!lista.contains(fonte)) {
+            lista.add(fonte);
+            setFontes(lista);
         }
     }
 
