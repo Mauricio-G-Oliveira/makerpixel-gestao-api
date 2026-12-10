@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.makerpixel.contabil.reforma.dto.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
@@ -42,6 +43,7 @@ public class CalculadoraRtcClient {
             "400", "410", "510", "550", "620", "800", "810", "811", "820", "830"
     );
 
+    @Autowired
     public CalculadoraRtcClient(
             @Value("${rtc.calculadora.url:" + URL_PADRAO_RECEITA + "}") String baseUrl,
             @Value("${rtc.fallback-local:true}") boolean fallbackLocal
