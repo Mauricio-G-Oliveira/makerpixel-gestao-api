@@ -55,6 +55,11 @@ cors:
 notasync:
   cron-secret: ${NOTASYNC_CRON_SECRET:notasync_cron_default_secret_2026}
 
+ia:
+  geracao-ativa: ${IA_GERACAO_ATIVA:false}
+  cache-ttl-minutos: ${IA_CACHE_TTL_MINUTOS:60}
+  limiar-relevancia: ${IA_LIMIAR_RELEVANCIA:0.15}
+
 management:
   endpoints:
     web:
